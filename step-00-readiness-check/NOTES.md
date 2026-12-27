@@ -2,7 +2,7 @@
 
 ## Tool versions
 
-- `node`: v24.24.0
+- `node`: v26.15.1
 - `npm`: 11.21.3
 - `git`: git version 2.50.1.windows.1
 - `npx cf`: 1.4.0
