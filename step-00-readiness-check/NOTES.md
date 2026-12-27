@@ -2,8 +2,8 @@
 
 ## Tool versions
 
-- `node`: v24.18.0 (below the 24.22.1 that step 00 asks for; upgrade before step 01 so the MCP Inspector starts)
-- `npm`: 11.16.0
+- `node`: v24.24.0
+- `npm`: 11.21.3
 - `git`: git version 2.50.1.windows.1
 - `npx cf`: 1.4.0
 
