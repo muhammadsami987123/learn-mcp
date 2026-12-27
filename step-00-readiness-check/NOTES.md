@@ -1,5 +1,7 @@
 # Step 00 notes: Are You Ready? Readiness Check
 
+Name: Muhammad Sami
+
 ## Tool versions
 
 - `node`: v26.15.1
@@ -21,12 +23,11 @@
 
 ## Skill self-tests
 
-- `work-checker` (`scripts/check.py selftest`): 35 of 38 tests passed on Windows. Failed: `--run reports a passing typecheck`, `a saved report carries a valid seal`, `a review below the seal doesn't count as an edit`.
-- `practice-questions` (`scripts/practice.py selftest`): crashed with `FileNotFoundError` on a temporary file path.
-- Re-run both self-tests on another machine or shell and fix before trusting the code half.
+- `work-checker` (`scripts/check.py selftest`): 38 of 38 tests passed on Windows (after fixing CRLF/UTF-8 reading of saved reports and `npm` resolution).
+- `practice-questions` (`scripts/practice.py selftest`): 37 of 37 tests passed on Windows (after fixing `answers_file` for backslash paths and UTF-8 file writes).
 
 ## Reflection
 
 - What I learned: The seven skills every later step assumes, and where the book teaches each one.
-- What was hard, and how I got past it: The self-tests failed on Windows, so I recorded the failures and will re-run them in another environment.
+- What was hard, and how I got past it: The self-tests failed on Windows, so I fixed the path and encoding bugs and both now pass.
 - What I will learn next on my own: How to build my first remote MCP server on Cloudflare in step 01.
