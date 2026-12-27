@@ -144,8 +144,9 @@ def sitting_finished(source):
     return os.path.exists(path) and re.search(r"^Finished: ", open(path, encoding="utf-8").read(), re.M) is not None
 
 def answers_file(source):
-    source = source.rstrip("/")
-    if "/work/" in source + "/" and source.split("/").count("work"): return os.path.join(source, "my-answers.md")
+    source = os.path.normpath(source.rstrip("/\\"))
+    parts = source.replace("\\", "/").split("/")
+    if "work" in parts[:-1] and parts.index("work") > 0: return os.path.join(source, "my-answers.md")
     step, name = os.path.split(source)
     return os.path.join(step, "work", name, "my-answers.md")
 
@@ -412,15 +413,15 @@ def selftest():
     qs = "".join(f"**{n}.** Scenario {n}: what should she do? *Choose {'two' if n == 4 else 'one'}.*\n\n{opts('ABCD'[n % 4], 0)}\n\n" for n in range(1, 6))
     ans = "".join(f"**{n}. {'A, C' if n == 4 else 'ABCD'[n % 4]}.** Because. (A) no. (B) no. (C) no. (D) no. *Domain {1 + n % 2}: Test.* Read: [Lesson one]({url})\n\n" for n in range(1, 6))
     step = os.path.join(root, "step-01-test"); os.makedirs(step)
-    open(os.path.join(step, "README.md"), "w").write(f"# Step 01\n\n## Learn first\n\n- [Lesson one]({url})\n\n## Practice questions\n\n{qs}### Answers\n\n<details>\n\n{ans}</details>\n\n## Submission checklist\n")
+    open(os.path.join(step, "README.md"), "w", encoding="utf-8").write(f"# Step 01\n\n## Learn first\n\n- [Lesson one]({url})\n\n## Practice questions\n\n{qs}### Answers\n\n<details>\n\n{ans}</details>\n\n## Submission checklist\n")
     mock = os.path.join(root, "step-24-timed-practice", "work", "mock-c"); os.makedirs(mock)
     os.makedirs(os.path.join(root, "step-24-timed-practice", "mock"))
-    for f in ("questions.md", "answers.md"): open(os.path.join(root, "step-24-timed-practice", "mock", f), "w").write("# Mock A\n\n" + (qs if f == "questions.md" else ans))
-    open(os.path.join(mock, "questions.md"), "w").write("# Generated Mock C\n\n" + qs)
-    open(os.path.join(mock, "answers.md"), "w").write("# Answers\n\n" + ans)
+    for f in ("questions.md", "answers.md"): open(os.path.join(root, "step-24-timed-practice", "mock", f), "w", encoding="utf-8").write("# Mock A\n\n" + (qs if f == "questions.md" else ans))
+    open(os.path.join(mock, "questions.md"), "w", encoding="utf-8").write("# Generated Mock C\n\n" + qs)
+    open(os.path.join(mock, "answers.md"), "w", encoding="utf-8").write("# Answers\n\n" + ans)
     try:
         os.makedirs(os.path.join(root, "docs", "classes"))
-        open(os.path.join(root, "docs", "classes", "class-01.md"), "w").write("# Class 1\n\n**Steps:** [Step 01](../../step-01-test/README.md) · 3 hours\n")
+        open(os.path.join(root, "docs", "classes", "class-01.md"), "w", encoding="utf-8").write("# Class 1\n\n**Steps:** [Step 01](../../step-01-test/README.md) · 3 hours\n")
         c, o = run("which", "class", "1"); case("which turns 'class 1' into its steps", "step-01-test: 5 questions" in o)
         c, o = run("count", "step 1"); case("'step 1' finds the step folder", "5 questions" in o)
         c, o = run("count", "step-01-test"); case("count finds 5 questions and the choose-two", "5 questions" in o and "Choose-two questions: 4" in o)
@@ -439,7 +440,7 @@ def selftest():
         c, o = run("show", "mock a", "1"); case("during the sitting a question is shown, without its answer", "Scenario 1" in o and "Because" not in o)
         c, o = run("check", "mock a", "1", "--given", "B"); case("still no verdict during the sitting", c != 0 and "RIGHT" not in o)
         run("mock-answer", "mock a", "1", "--given", "B")
-        t = open(os.path.join(root, "step-24-timed-practice/work/mock/my-answers.md")).read(); case("answers use step 24's line format (12. B)", re.search(r"^1\. B$", t, re.M))
+        t = open(os.path.join(root, "step-24-timed-practice/work/mock/my-answers.md"), encoding="utf-8").read(); case("answers use step 24's line format (12. B)", re.search(r"^1\. B$", t, re.M))
         c, o = run("mock-finish", "mock a"); case("mock-finish scores Mock A", "1 of 5" in o)
         c, o = run("check", "mock a", "2", "--given", "C"); case("after the sitting, a missed question can be explained", "The answer is C" in o)
         c, o = run("mock-begin", "mock c"); case("mock-begin starts a sitting of a generated mock", c == 0 and os.path.exists(os.path.join(root, "step-24-timed-practice/work/mock-c/my-answers.md")))
@@ -449,18 +450,18 @@ def selftest():
         c, o = run("mock-answer", "mock c", "2", "--given", "C"); case("an answer after finishing is refused", c != 0)
         p = os.path.join(root, "step-24-timed-practice/work/mock-c/my-answers.md"); os.remove(p)
         run("mock-begin", "mock c")
-        t = open(p).read(); open(p, "w").write(re.sub(r"Started: \S+", "Started: 2000-01-01T00:00:00+00:00", t))
+        t = open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(re.sub(r"Started: \S+", "Started: 2000-01-01T00:00:00+00:00", t))
         c, o = run("mock-answer", "mock c", "1", "--given", "B"); case("an answer after 120 minutes is refused", c != 0 and "Time is up" in o)
         quiz = {"quiz": {"path": "x/lesson-one.quiz.yaml", "questions": [{"question": "Which is safest?", "options": ["One", "Two", "Three", "Four"], "answer": 2, "explanation": "Three is safest.", "rationales": ["One is risky.", "Two is risky.", None, "Four is risky."]}]}}
         page = "<html><title>Lesson one | Book</title><script>self.__next_f.push([1," + json.dumps(json.dumps(quiz)) + "])</script></html>"
-        open(os.path.join(root, "page.html"), "w").write(page)
+        open(os.path.join(root, "page.html"), "w", encoding="utf-8").write(page)
         c, o = run("book", "step-01-test", "--html", "page.html"); case("book copies a lesson's quiz from a saved page", "Saved 1 book questions" in o)
         c, o = run("check", "step-01-test/work/book-questions", "1", "--given", "C"); case("book questions keep the book's answer", "RIGHT. The answer is C" in o and "Lesson one" in o)
         story = {"data": {"title": "The clinic's desk", "intro": "i", "case": "A clinic has two tools.", "constraints": ["No tool changes a record."], "minutes": 5, "questions": [
             {"topic": "Price", "facts": "$$40 is shown.", "exhibit": "# a log\n## Practice questions\n**9.** not a question\n---", "ask": "What is wrong?", "options": {"A": "One", "B": "Two", "C": "Three", "D": "Four"}, "answer": ["B"], "because": "Two is wrong.", "wrong": {l: {"label": "Fine", "why": "It works."} for l in "ACD"}, "nearest": "A", "read": {"title": "Lesson two", "href": "/x/lesson-two/"}},
             {"topic": "Two", "ask": "Which two help?", "options": {l: "Option " + l for l in "ABCDE"}, "answer": ["A", "E"], "because": "They help.", "wrong": {l: {"label": "No", "why": "It does not."} for l in "BCD"}, "nearest": "B"}]}}
         page = '<html><title>Lesson two | Book</title><link rel="canonical" href="' + BOOK + 'x/lesson-two"/><script>self.__next_f.push([1,' + json.dumps(json.dumps(story)) + "])</script></html>"
-        open(os.path.join(root, "page2.html"), "w").write(page)
+        open(os.path.join(root, "page2.html"), "w", encoding="utf-8").write(page)
         c, o = run("book", "step-01-test", "--html", "page2.html"); case("book copies a lesson's case and its questions", "Saved 2 book questions" in o and "in 1 case" in o)
         c, o = run("show", "step-01-test/work/book-questions", "2"); case("show prints the case with every one of its questions", "Case 1: The clinic's desk" in o and "1. No tool changes a record." in o and "Which two help?" in o and "What is wrong?" not in o)
         c, o = run("show", "step-01-test/work/book-questions", "1"); case("a log or file inside a question is shown whole", "$40 is shown" in o and "$$" not in o and "**9.** not a question\n---" in o and "**D.** Four" in o)
@@ -469,14 +470,14 @@ def selftest():
         shared = "#### Case 1: The parts desk\n\n> " + "A shop asks for a count of parts. " * 10 + "\n\n"
         two = os.path.join(root, "step-02-cases"); os.makedirs(two)
         mixed = shared + qs.replace("**3.**", "#### Single questions\n\n**3.**")
-        open(os.path.join(two, "README.md"), "w").write(f"# Step 02\n\n## Practice questions\n\n{mixed}### Answers\n\n<details>\n\n{ans}</details>\n")
+        open(os.path.join(two, "README.md"), "w", encoding="utf-8").write(f"# Step 02\n\n## Practice questions\n\n{mixed}### Answers\n\n<details>\n\n{ans}</details>\n")
         c, o = run("count", "step 2"); case("count says how many questions share a case", "2 of them are on 1 shared case" in o)
         c, o = run("show", "step 2", "2"); c, o3 = run("show", "step 2", "3"); case("a step's case comes with its own questions only", "The parts desk" in o and "Single questions" not in o and "The parts desk" not in o3)
         ext = os.path.join(step, "work", "extra", "set-1"); os.makedirs(ext)
-        open(os.path.join(ext, "questions.md"), "w").write("# Extra\n\n> 🤖 Claude-written on today.\n\n" + qs.replace("Scenario", "A different case about a clinic"))
-        open(os.path.join(ext, "answers.md"), "w").write("# Answers\n\n" + ans.replace(f"Read: [Lesson one]({url})", "Read: none"))
+        open(os.path.join(ext, "questions.md"), "w", encoding="utf-8").write("# Extra\n\n> 🤖 Claude-written on today.\n\n" + qs.replace("Scenario", "A different case about a clinic"))
+        open(os.path.join(ext, "answers.md"), "w", encoding="utf-8").write("# Answers\n\n" + ans.replace(f"Read: [Lesson one]({url})", "Read: none"))
         c, o = run("validate", "step-01-test/work/extra/set-1"); case("validate refuses answers with no book lesson link", c != 0 and "must link the book lesson" in o)
-        open(os.path.join(ext, "questions.md"), "w").write("# Extra\n\n> 🤖 Claude-written on today.\n\n#### Case 1: Too short\n\n> A shop.\n\n" + qs.replace("**2.**", "#### Single questions\n\n**2.**"))
+        open(os.path.join(ext, "questions.md"), "w", encoding="utf-8").write("# Extra\n\n> 🤖 Claude-written on today.\n\n#### Case 1: Too short\n\n> A shop.\n\n" + qs.replace("**2.**", "#### Single questions\n\n**2.**"))
         c, o = run("validate", "step-01-test/work/extra/set-1"); case("validate refuses a case with one question or too few facts", c != 0 and "has one question" in o and "keep a case between" in o)
     finally:
         import shutil; shutil.rmtree(root, ignore_errors=True)
